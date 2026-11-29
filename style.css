@@ -288,3 +288,30 @@ dialog::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:9
 @keyframes redact-signal{0%,34%,71%,100%{background-position:0 0,0 -.2em;opacity:.58}17%{background-position:0 0,0 .24em;opacity:.83}48%{background-position:0 0,0 -.85em;opacity:.9}85%{background-position:0 0,0 .55em;opacity:.73}}
 .reduce-motion .redacted-token::before,.reduce-motion .redacted-token::after{animation:none!important}
 @media(prefers-reduced-motion:reduce){.redacted-token::before,.redacted-token::after{animation:none!important}}
+
+/* AMC V1.11 — 이미지 확대·축소 오류 수정 */
+
+.intro-map,
+.hero-visual img {
+    animation: none !important;
+}
+
+/* 사이트 내 모션 효과 감소 설정 */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+/* PC 및 모바일 운영체제의 모션 감소 설정 */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
