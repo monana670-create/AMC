@@ -461,7 +461,7 @@ function draw(){
  let w=stage.clientWidth,h=stage.clientHeight;if(w<2||h<2)return;const dp=software?Math.min(1,700/w,600/h):Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.8);
  if(canvas.width!==Math.round(w*dp)||canvas.height!==Math.round(h*dp)){canvas.width=Math.round(w*dp);canvas.height=Math.round(h*dp)}
  wide=w;high=h;
- const noMotion=!!software||document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const noMotion=!!software||document.documentElement.classList.contains('reduce-motion');
  let moving=Math.abs(goal.az-az)+Math.abs(goal.elev-elev)+Math.abs(goal.zoom-zoom)+hypot(...sub(goal.target,target))>.002;
  const m=(a,b)=>moving&&!noMotion?a+(b-a)*.18:b;az=m(az,goal.az);elev=m(elev,goal.elev);zoom=m(zoom,goal.zoom);target=target.map((x,i)=>m(x,goal.target[i]));
  right=[cos(az),0,-sin(az)];near=[sin(az)*cos(elev),sin(elev),cos(az)*cos(elev)];up=cross(near,right);

@@ -12,7 +12,7 @@ try{let x=localStorage.getItem(saveKey);if(x!==null)completed=Math.max(0,Math.mi
 let busy=false,startAt=0,phaseDuration=0,timer=0,active=false,frame=0,angle=-.12,goalAngle=-.12,drag=null,callbackFx=null,callbackComplete=null,initialized=false,failed=false,gl=null,software=null,program,buffer,loc={},scale=1;
 let logText=completed===4?'모든 시술 기록 완료 / STIGMA CONFIRMED':'시술 대기 중 / 실행 버튼을 선택하십시오.';
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
-const reduced=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>document.documentElement.classList.contains('reduce-motion');
 // Empty, opaque signal-loss frames contain no actual secret text or glyphs.
 function maskedText(el,value){
  el.replaceChildren();for(const fragment of String(value).split(/(\[검열됨\]|\[검열\])/g)){

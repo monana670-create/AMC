@@ -2,13 +2,15 @@
 // AMC / Static archive client. No external requests except the visitor's optional gallery link.
 const $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>[...root.querySelectorAll(s)];
 const D=window.AMC_DATA, KEY='amc.archive.v12';
-const defaults={history:[],sectors:[],stigma:false,observed:false,unlocked:false,ended:false,mute:false,master:55,bgm:60,sfx:65,amb:35,motion:false,musicPaused:false};
+const defaults={history:[],sectors:[],stigma:false,observed:false,unlocked:false,ended:false,mute:false,master:55,bgm:60,sfx:65,amb:35,motion:null,musicPaused:false};
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||'{}');return {...defaults,...r,history:Array.isArray(r.history)?r.history:[],sectors:Array.isArray(r.sectors)?r.sectors:[]}}catch{return {...defaults,history:[],sectors:[]}}}
 let state=load(),page='home',historyIndex=0,sector=0,zoom=1,recordTab='summary',form='portrait',opielOpen=false,simOpen=false,stress=35,actions=0,busy=false,booting=false,entered=false,ending=false;
 let genericSubject=null, atlasMode='3d';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const motionReduced=()=>state.motion||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const motionReduced=()=>typeof state.motion==='boolean'?state.motion:systemMotion.matches;
+function syncMotion(){document.documentElement.classList.toggle('reduce-motion',motionReduced());$('#reduce-motion').checked=motionReduced();}
 let toastTimer;function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2700)}
 const trackBase='assets/audio/';
 const bgm={home:'last-wall',world:'last-wall',atlas:'beneath-cardium',records:'crimson-petal',stigma:'beneath-cardium',classified:'crimson-petal',ending:'after-the-wall'};
@@ -195,7 +197,7 @@ function renderStigma(){$('#stigma-read').disabled=state.stigma;$('#stigma-statu
 function unlock(){if(!conditions().every(c=>c.done)||state.unlocked)return;state.unlocked=true;save();sound.effect('unlock');renderSecret();updateProgress();toast('기밀 기록 복원 완료 / 영상 데이터 손상')}
 function showEnding(){if(!state.unlocked)return;state.ended=true;save();ending=true;$('#ending-dialog').showModal();sound.scene('ending');sound.effect('unlock')}
 function closeEnding(){if($('#ending-dialog').open)$('#ending-dialog').close();ending=false;navigate('home');sound.scene('home')}
-function openSettings(){$('#master-volume').value=state.master;$('#bgm-volume').value=state.bgm;$('#sfx-volume').value=state.sfx;$('#amb-volume').value=state.amb;$('#reduce-motion').checked=state.motion;$('#settings-dialog').showModal()}
+function openSettings(){$('#master-volume').value=state.master;$('#bgm-volume').value=state.bgm;$('#sfx-volume').value=state.sfx;$('#amb-volume').value=state.amb;$('#reduce-motion').checked=motionReduced();$('#settings-dialog').showModal()}
 function resetProgress(){if(!confirm('열람 기록 및 잠금 해제 상태를 초기화하시겠습니까? 오디오 설정은 유지됩니다.'))return;Object.assign(state,{history:[],sectors:[],stigma:false,observed:false,unlocked:false,ended:false});historyIndex=0;sector=0;opielOpen=false;genericSubject=null;simOpen=false;window.AMC_STIGMA?.restart();resetSim();save();$('#settings-dialog').close();navigate('home');updateProgress();toast('열람 진행도가 초기화되었습니다.')}
 function returnIntro(){clearTimeout(heroTimer);window.AMC_ATLAS?.setActive(false);window.AMC_STIGMA?.setActive(false);cancelPendingSim();$('#settings-dialog').close();sound.pauseAll();sound.started=false;entered=false;booting=false;$('#intro').hidden=false;$('#intro').classList.remove('exiting');$('#app').hidden=true;$('#enter').disabled=false;$('#boot').textContent='대기 중 / 방문자 세션 준비 완료';cancelSpeech();updateWave();$('#enter').focus()}
 document.addEventListener('click',e=>{
@@ -233,7 +235,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('svg [role=button]')){e.preventDefault();selectSector(Number(e.target.dataset.sector))}});
 for(const [id,key] of [['master-volume','master'],['bgm-volume','bgm'],['sfx-volume','sfx'],['amb-volume','amb']])$('#'+id).addEventListener('input',e=>{state[key]=Number(e.target.value);save();updateAudio()});
-$('#reduce-motion').addEventListener('change',e=>{state.motion=e.target.checked;document.documentElement.classList.toggle('reduce-motion',state.motion);save();scheduleHero()});
+$('#reduce-motion').addEventListener('change',e=>{state.motion=e.target.checked;syncMotion();save();scheduleHero()});
+systemMotion.addEventListener('change',()=>{if(typeof state.motion!=='boolean'){syncMotion();scheduleHero()}});
 $('#ending-dialog').addEventListener('close',()=>{if(ending){ending=false;sound.scene(page)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sound.pauseAll();cancelSpeech()}else if(entered){sound.wake();sound.mix();sound.scene(ending?'ending':page)}updateWave();scheduleHero();if(page==='atlas'&&atlasMode==='3d'&&entered)window.AMC_ATLAS?.setActive(!document.hidden);if(page==='stigma'&&entered)window.AMC_STIGMA?.setActive(!document.hidden)});
 document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&!e.target.classList.contains('hero-slide')&&!e.target.classList.contains('art-error')){e.target.classList.add('art-error');e.target.src='assets/images/ui/amc-mark.svg'}},true);
@@ -245,7 +248,7 @@ function initThreatReveal(){
  },{threshold:.20});
  $$('.threat-item',grid).forEach(card=>observer.observe(card));
 }
-function init(){document.documentElement.classList.toggle('reduce-motion',state.motion);initHistory();initMap();initSubjects();window.AMC_SIGNAL?.refreshMedia();window.AMC_STIGMA?.connect({effect:n=>sound.effect(n),complete:confirmed=>{if(confirmed){state.stigma=true;save();renderStigma();updateProgress();toast('스티그마 시술 기록 확인 완료')}else toast('특수 개조 프로토콜 완료')}});$('#threat-grid').innerHTML=D.threat.map((t,i)=>'<article class="threat-item" data-rank="'+(i+1)+'" style="--level:'+t.color+';--rank:'+(i+1)+';--delay:'+(i*95)+'ms"><div class="threat-heading"><span>위험도 '+t.level+'</span><span class="threat-tier">0'+(i+1)+' / 05</span></div><strong>'+t.name+'</strong><div class="threat-meter" role="img" aria-label="상대 위험도 '+(i+1)+'단계, 총 5단계">'+Array.from({length:5},(_,j)=>'<i class="'+(j<=i?'filled':'')+'" style="--step:'+j+'"></i>').join('')+'</div><p>'+t.text+'</p></article>').join('');initThreatReveal();renderForm();renderSim();updateProgress();updateAudio();$('#boot').textContent=state.ended?'이전 세션 복원 가능 / 재접속 대기':'대기 중 / 방문자 세션 준비 완료'}
+function init(){syncMotion();initHistory();initMap();initSubjects();window.AMC_SIGNAL?.refreshMedia();window.AMC_STIGMA?.connect({effect:n=>sound.effect(n),complete:confirmed=>{if(confirmed){state.stigma=true;save();renderStigma();updateProgress();toast('스티그마 시술 기록 확인 완료')}else toast('특수 개조 프로토콜 완료')}});$('#threat-grid').innerHTML=D.threat.map((t,i)=>'<article class="threat-item" data-rank="'+(i+1)+'" style="--level:'+t.color+';--rank:'+(i+1)+';--delay:'+(i*95)+'ms"><div class="threat-heading"><span>위험도 '+t.level+'</span><span class="threat-tier">0'+(i+1)+' / 05</span></div><strong>'+t.name+'</strong><div class="threat-meter" role="img" aria-label="상대 위험도 '+(i+1)+'단계, 총 5단계">'+Array.from({length:5},(_,j)=>'<i class="'+(j<=i?'filled':'')+'" style="--step:'+j+'"></i>').join('')+'</div><p>'+t.text+'</p></article>').join('');initThreatReveal();renderForm();renderSim();updateProgress();updateAudio();$('#boot').textContent=state.ended?'이전 세션 복원 가능 / 재접속 대기':'대기 중 / 방문자 세션 준비 완료'}
 // Registered subjects share a single data source for the home, roster and generic detail.
 const subjects=(window.AMC_SUBJECTS||[]).filter(s=>s&&s.id&&s.name&&s.cover);
 const subjectById=new Map(subjects.map(s=>[String(s.id),s]));

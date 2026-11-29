@@ -37,7 +37,7 @@ const photoTargets='.hero-visual,.history-art,.map-inner,.sector-image,.subject-
 function refreshMedia(){document.querySelectorAll(photoTargets).forEach(el=>{if(el.querySelector(':scope > .media-crt')||!el.querySelector(':scope > img'))return;const layer=document.createElement('div');layer.className='media-crt';layer.setAttribute('aria-hidden','true');el.append(layer)})}
 function paintCRT(){if(!crtPixels)return;const a=crtPixels.data,w=crt.width,h=crt.height;for(let y=0;y<h;y++){const drift=17*Math.sin(y*.19+tick*.26);for(let x=0;x<w;x++){const i=(y*w+x)*4,v=Math.max(0,Math.min(255,Math.random()*255+drift));a[i]=v;a[i+1]=v;a[i+2]=v;a[i+3]=160}}crtCtx.putImageData(crtPixels,0,0)}
 const active=()=>!!crt||canvases.some(visible);
-const reduced=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>document.documentElement.classList.contains('reduce-motion');
 function visible(c){return !document.hidden&&c.getClientRects().length>0&&(!c.closest('.classified-art')||c.closest('.classified-art').classList.contains('unlocked'))&&(!c.closest('dialog')||c.closest('dialog').open)}
 function paint(c){const ctx=c.getContext('2d'),w=224,h=160;if(!ctx)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}const im=ctx.createImageData(w,h),a=im.data,band=(tick*3.6)%h;
  for(let y=0;y<h;y++){const bar=Math.abs(y-band)<7?18:0,scan=y%2?-.10:.045,drift=18*Math.sin(y*.08+tick*.09);let offset=y*w*4;for(let x=0;x<w;x++){let g=Math.max(0,Math.min(255,40+100*Math.random()+drift+bar+scan*100));const p=offset+x*4;a[p]=g*.91;a[p+1]=g;a[p+2]=g*.97;a[p+3]=255}}
@@ -51,6 +51,5 @@ new MutationObserver(refresh).observe(document.body,{attributes:true,subtree:tru
 document.addEventListener('visibilitychange',refresh);
 new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 window.AMC_SIGNAL={refresh,refreshMedia};refreshMedia();refresh();
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',refresh);
 const registry=document.querySelector('.registry-grid');if(registry)new MutationObserver(refreshMedia).observe(registry,{childList:true});
 })();
